@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Irrigation recommendation{% endblock %}
+{% block breadcrumb %}Recommendation{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">FIELD ANALYSIS · {{ result.created_at[:16] }}</span><h1>Your irrigation outlook</h1><p>A recommendation based on the information you shared for your {{ result.crop_type }} field.</p></div><a class="btn btn-outline-soft" href="{{ url_for('crop_details') }}"><i class="bi bi-plus-lg me-2"></i>New analysis</a></div>
+<div class="result-banner {% if result.requires_irrigation %}result-warn{% else %}result-good{% endif %}">
+  <span class="result-banner-icon"><i class="bi {% if result.requires_irrigation %}bi-droplet-half{% else %}bi-check2-circle{% endif %}"></i></span><div><span class="eyebrow">MODEL RECOMMENDATION</span><h2>{% if result.requires_irrigation %}Irrigation recommended{% else %}No irrigation recommended{% endif %}</h2><p>{{ result.explanation }}</p></div><span class="priority-pill priority-{{ result.priority|lower }}">{{ result.priority }} priority</span>
+</div>
+<div class="demo-model-note"><i class="bi bi-info-circle-fill"></i><span><strong>Demo Random Forest prediction:</strong> this model was trained on synthetic examples. The irrigation decision and related quantities are estimates, not validated field forecasts.</span></div>
+<section class="panel agent-workflow-panel">
+  <div class="panel-heading"><div><h2>Agent workflow</h2><p>Coordinator status and results from all four specialist agents.</p></div><span class="workflow-complete {% if workflow_status != 'completed' %}workflow-not-recorded{% endif %}"><i class="bi {% if workflow_status == 'completed' %}bi-check-circle-fill{% else %}bi-dash-circle{% endif %}"></i> {{ workflow_status|capitalize|replace('_', ' ') }}</span></div>
+  <div class="agent-result-grid">
+    <article class="agent-result-card coordinator-result-card">
+      <div class="agent-result-heading"><span class="agent-number agent-symbol agent-symbol-coordinator"><i class="bi bi-diagram-3"></i></span><div><h3>{{ workflow_summary.name }}</h3><span class="agent-state"><i class="bi bi-check-circle-fill"></i> {{ workflow_summary.status }}</span></div></div>
+      <p>{{ workflow_summary.analysis }}</p>
+      <div class="agent-detail"><strong>Combined result</strong><span>{{ workflow_summary.output }}</span></div>
+      {% for detail in workflow_summary.details %}<div class="agent-detail"><strong>Workflow</strong><span>{{ detail }}</span></div>{% endfor %}
+    </article>
+    {% if not agent_results %}
+    {% for name in ['Data Analysis Agent', 'Prediction Agent', 'Recommendation Agent', 'Alert Agent'] %}
+    <article class="agent-result-card">
+      <div class="agent-result-heading"><span class="agent-number agent-symbol {% if loop.index == 1 %}agent-symbol-analysis{% elif loop.index == 2 %}agent-symbol-prediction{% elif loop.index == 3 %}agent-symbol-recommendation{% else %}agent-symbol-alert{% endif %}"><i class="bi {% if loop.index == 1 %}bi-clipboard-data{% elif loop.index == 2 %}bi-cpu{% elif loop.index == 3 %}bi-droplet-half{% else %}bi-exclamation-triangle{% endif %}"></i></span><div><h3>{{ name }}</h3><span class="agent-state agent-state-not-recorded"><i class="bi bi-dash-circle"></i> Not recorded</span></div></div>
+      <p>No agent output was saved with this older prediction.</p>
+    </article>
+    {% endfor %}
+    {% endif %}
+    {% for item in agent_results %}
+    <article class="agent-result-card {% if item.status == 'failed' %}agent-failed{% endif %}">
+      <div class="agent-result-heading"><span class="agent-number agent-symbol {% if item.agent == 'Data Analysis Agent' %}agent-symbol-analysis{% elif item.agent == 'Prediction Agent' %}agent-symbol-prediction{% elif item.agent == 'Recommendation Agent' %}agent-symbol-recommendation{% else %}agent-symbol-alert{% endif %}"><i class="bi {% if item.agent == 'Data Analysis Agent' %}bi-clipboard-data{% elif item.agent == 'Prediction Agent' %}bi-cpu{% elif item.agent == 'Recommendation Agent' %}bi-droplet-half{% else %}bi-exclamation-triangle{% endif %}"></i></span><div><h3>{{ item.agent }}</h3><span class="agent-state"><i class="bi bi-check-circle-fill"></i> {{ item.status|capitalize }}</span></div></div>
+      {% if item.agent == 'Data Analysis Agent' %}
+        <p>{{ item.summary }}</p>
+        <div class="agent-detail"><strong>Missing values</strong><span>{% if item.missing_values %}{{ item.missing_values|join(', ') }}{% else %}None{% endif %}</span></div>
+        <div class="agent-detail"><strong>Condition flags</strong><span>{% if item.flags %}{{ item.flags|join(' · ') }}{% else %}No additional flags{% endif %}</span></div>
+        {% for warning in item.warnings %}<div class="agent-inline-warning"><i class="bi bi-exclamation-triangle-fill"></i>{{ warning }}</div>{% endfor %}
+      {% elif item.agent == 'Prediction Agent' %}
+        <p><strong>{{ item.decision }}</strong> · {{ item.basis }}.</p>
+        <div class="agent-detail"><strong>Model version</strong><span>{{ item.model_version }}</span></div>
+      {% elif item.agent == 'Recommendation Agent' %}
+        <p>{{ item.explanation }}</p>
+        <div class="agent-detail"><strong>Water estimate</strong><span>{{ '{:,.0f}'.format(item.water_litres) }} L</span></div>
+        <div class="agent-detail"><strong>Suggested timing</strong><span>{{ item.recommended_time }}</span></div>
+        <div class="agent-detail"><strong>Priority</strong><span class="priority-pill priority-{{ item.priority|lower }}">{{ item.priority }}</span></div>
+        <small class="agent-estimate-note">{{ item.estimate_note }}</small>
+      {% elif item.agent == 'Alert Agent' %}
+        {% for alert in item.alerts %}<div class="workflow-alert workflow-alert-{{ alert.level }}"><i class="bi {% if alert.level == 'critical' %}bi-exclamation-triangle-fill{% elif alert.level == 'warning' %}bi-exclamation-circle-fill{% else %}bi-info-circle-fill{% endif %}"></i>{{ alert.message }}</div>{% endfor %}
+      {% elif item.status == 'failed' %}
+        <div class="workflow-alert workflow-alert-critical"><i class="bi bi-exclamation-triangle-fill"></i>{{ item.error }}</div>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+<div class="result-metrics">
+  <article class="metric-card"><span class="metric-icon icon-green"><i class="bi bi-moisture"></i></span><small>PROJECTED MOISTURE</small><strong>{{ '%.1f'|format(result.predicted_moisture) }}<span>%</span></strong><p>Illustrative 24-hour estimate</p></article>
+  <article class="metric-card"><span class="metric-icon icon-blue"><i class="bi bi-droplet"></i></span><small>WATER ESTIMATE</small><strong>{{ '{:,.0f}'.format(result.water_litres) }}<span> L</span></strong><p>For {{ result.field_area }} acres · root-zone estimate</p></article>
+  <article class="metric-card"><span class="metric-icon icon-amber"><i class="bi bi-clock"></i></span><small>SUGGESTED TIMING</small><strong class="metric-text">{{ result.recommended_time }}</strong><p>Prefer cooler morning conditions</p></article>
+</div>
+<div class="two-col-result">
+  <section class="panel"><div class="panel-heading"><div><h2>Field conditions</h2><p>Values submitted for this analysis</p></div></div><div class="condition-grid"><div><small>CROP</small><strong>{{ result.crop_type|capitalize }}</strong></div><div><small>SOIL</small><strong>{{ result.soil_type|capitalize }}</strong></div><div><small>GROWTH STAGE</small><strong>{{ result.growth_stage|capitalize }}</strong></div><div><small>SOIL MOISTURE</small><strong>{{ result.soil_moisture }}%</strong></div><div><small>TEMPERATURE</small><strong>{{ result.temperature }}°C</strong></div><div><small>HUMIDITY / RAINFALL</small><strong>{{ result.humidity }}% / {{ result.rainfall }} mm</strong></div></div></section>
+  <section class="panel insight-panel"><span class="feature-icon"><i class="bi bi-lightbulb"></i></span><h2>Keep in mind</h2><p>This is a decision-support estimate based on synthetic training examples. Check current field moisture before applying water; local soil texture, irrigation equipment, and crop variety can affect actual needs.</p><span class="model-tag"><i class="bi bi-cpu"></i> Random Forest · {{ result.model_version }}</span></section>
+</div>
+<section class="panel farmer-alerts-panel">
+  <div class="panel-heading"><div><h2>Farmer alerts</h2><p>Review alerts from the Alert Agent before acting.</p></div></div>
+  <div class="farmer-alert-list">{% for alert in alerts %}<div class="workflow-alert workflow-alert-{{ alert.level }}"><i class="bi {% if alert.level == 'critical' %}bi-exclamation-triangle-fill{% elif alert.level == 'warning' %}bi-exclamation-circle-fill{% else %}bi-info-circle-fill{% endif %}"></i>{{ alert.message }}</div>{% endfor %}</div>
+</section>
+<div class="page-bottom-actions"><a class="text-link" href="{{ url_for('history') }}"><i class="bi bi-clock-history me-2"></i>Review prediction history</a><a class="btn btn-green" href="{{ url_for('dashboard') }}">Back to dashboard</a></div>
+{% endblock %}

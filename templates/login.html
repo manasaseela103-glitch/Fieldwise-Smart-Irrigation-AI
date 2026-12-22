@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<section class="auth-wrap"><div class="auth-aside"><span class="auth-leaf"><i class="bi bi-flower1"></i></span><p class="eyebrow">WELCOME BACK</p><h1>Your fields are<br>ready to grow.</h1><p>Pick up where you left off and see what your farm is telling you.</p><div class="auth-decoration"><i class="bi bi-cloud-sun"></i><i class="bi bi-moisture"></i><i class="bi bi-flower2"></i></div></div>
+  <div class="auth-card"><span class="eyebrow">FARMER ACCOUNT</span><h2>Good to see you</h2><p class="form-subtitle">Log in to your Fieldwise dashboard.</p>
+    <form method="post" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="email">Email address</label><input class="form-control" id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com">
+      <label for="password">Password</label><input class="form-control" id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+      <button class="btn btn-green w-100 mt-2" type="submit">Log in <i class="bi bi-arrow-right ms-2"></i></button>
+    </form>
+    <p class="auth-switch">New to Fieldwise? <a href="{{ url_for('register') }}">Create your account</a></p>
+  </div></section>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Smarter irrigation starts here{% endblock %}
+{% block content %}
+<section class="hero-section">
+  <div class="hero-copy">
+    <span class="eyebrow"><span class="eyebrow-dot"></span> A LITTLE MORE GROWTH IN EVERY DROP</span>
+    <h1>Better watering.<br><span>Healthier harvests.</span></h1>
+    <p class="hero-lede">Make thoughtful irrigation decisions with your field data, local conditions, and clear AI-assisted insights—all in one place.</p>
+    <div class="hero-actions"><a class="btn btn-green btn-lg rounded-pill px-4" href="{{ url_for('register') }}">Get started free <i class="bi bi-arrow-right ms-2"></i></a><a class="btn btn-outline-soft btn-lg rounded-pill px-4" href="#features">Explore the platform</a></div>
+    <div class="hero-proof"><span class="proof-icon"><i class="bi bi-droplet-half"></i></span><span><strong>Make every drop count</strong><small>Practical insights for your next decision</small></span></div>
+  </div>
+  <div class="hero-art" aria-label="Illustration of a green crop field"><div class="art-sun"></div><div class="art-hill hill-back"></div><div class="art-hill hill-front"></div><div class="art-row row-one"></div><div class="art-row row-two"></div><div class="art-row row-three"></div><div class="art-card"><span class="art-card-icon"><i class="bi bi-droplet-fill"></i></span><span><small>FIELD MOISTURE</small><strong>Just right <i class="bi bi-check-circle-fill"></i></strong></span></div><div class="art-chip"><i class="bi bi-stars"></i> A clearer way to grow</div><div class="art-leaf leaf-one">❧</div><div class="art-leaf leaf-two">❧</div></div>
+</section>
+<section class="trust-strip"><span>MADE FOR MORE MINDFUL FARMING</span><div><i class="bi bi-moisture"></i> Soil-aware</div><div><i class="bi bi-cloud-sun"></i> Weather-ready</div><div><i class="bi bi-graph-up-arrow"></i> Data-informed</div></section>
+<section class="features-section" id="features">
+  <div class="section-intro"><span class="eyebrow">YOUR FIELD, MORE IN FOCUS</span><h2>Small insights. <span>Meaningful impact.</span></h2><p>A practical companion for understanding when and how much to water.</p></div>
+  <div class="feature-grid">
+    <article class="feature-card"><span class="feature-icon"><i class="bi bi-moisture"></i></span><h3>Know your soil</h3><p>Bring moisture readings, crop stage, and soil type together for a field-specific starting point.</p></article>
+    <article class="feature-card"><span class="feature-icon icon-weather"><i class="bi bi-cloud-sun"></i></span><h3>Plan with weather</h3><p>See a seven-day weather view. Use simulated demo data or configure live Open-Meteo forecasts.</p></article>
+    <article class="feature-card"><span class="feature-icon icon-ai"><i class="bi bi-stars"></i></span><h3>Make informed choices</h3><p>Review an illustrative Random Forest recommendation, water estimate, and moisture outlook.</p></article>
+  </div>
+  <div class="notice-inline"><i class="bi bi-info-circle"></i> This educational demo uses synthetic training data. Recommendations are estimates, not agronomic advice.</div>
+</section>
+{% endblock %}

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#287A50">
+  <title>{% block title %}Smart Irrigation{% endblock %} · Fieldwise</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css', v='farm-reference-2') }}" rel="stylesheet">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% if session.get('farmer_id') %}app-shell{% else %}public-shell{% endif %}">
+{% if session.get('farmer_id') %}
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark"><i class="bi bi-flower1"></i></span><span>fieldwise<span class="brand-dot">.</span><small>SMART FARMING</small></span></a>
+    <div class="sidebar-label">FARM WORKSPACE</div>
+    <nav class="side-nav" aria-label="Main navigation">
+      <a class="{% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}"><i class="bi bi-grid-1x2"></i> Dashboard</a>
+      <a href="{{ url_for('dashboard') }}#my-fields"><i class="bi bi-flower3"></i> My Fields</a>
+      <a href="{{ url_for('dashboard') }}#soil-monitoring"><i class="bi bi-moisture"></i> Soil Analysis</a>
+      <a href="{{ url_for('dashboard') }}#prediction-history"><i class="bi bi-graph-up-arrow"></i> AI Predictions</a>
+      <a href="{{ url_for('dashboard') }}#irrigation-recommendation"><i class="bi bi-droplet-half"></i> Irrigation Recommendations</a>
+      <a class="{% if request.endpoint == 'history' %}active{% endif %}" href="{{ url_for('history') }}"><i class="bi bi-clock-history"></i> Analysis History</a>
+      <a href="{{ url_for('dashboard') }}#agent-workflow"><i class="bi bi-diagram-3"></i> AI Agents</a>
+      <a class="{% if request.endpoint in ['crop_health', 'crop_health_detail'] %}active{% endif %}" href="{{ url_for('crop_health') }}"><i class="bi bi-heart-pulse"></i> Crop Health</a>
+      <a href="#language-switcher"><i class="bi bi-sliders"></i> Settings</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sidebar-help"><span class="help-icon"><i class="bi bi-lightbulb"></i></span><strong>Grow with insight</strong><p>Recommendations are estimates. Check field conditions before irrigating.</p><a href="{{ url_for('crop_details') }}">Start an analysis <i class="bi bi-arrow-up-right"></i></a></div>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="side-signout" type="submit"><i class="bi bi-box-arrow-left"></i> Logout</button>
+      </form>
+    </div>
+  </aside>
+  <div class="app-main">
+    <header class="topbar">
+      <button class="mobile-menu" type="button" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false"><i class="bi bi-list"></i></button>
+      <div class="topbar-crumb">Farm management <i class="bi bi-chevron-right"></i> <span>{% block breadcrumb %}Overview{% endblock %}</span></div>
+      <form class="workspace-search" role="search" onsubmit="return false">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="workspace-search" type="search" placeholder="Search fields and analyses" aria-label="Search fields and analyses" autocomplete="off">
+      </form>
+      {% if weather is defined %}
+      <div class="topbar-weather"><i class="bi bi-cloud-sun"></i><span><strong>{{ weather.current.temperature }}°C</strong><small>{{ weather.current.condition }}</small></span></div>
+      {% endif %}
+      {% if agent_cards is defined and agent_cards %}{% set notification_count = agent_cards[-1].alerts|length %}{% elif alerts is defined %}{% set notification_count = alerts|length %}{% else %}{% set notification_count = 0 %}{% endif %}
+      <div class="topbar-actions">
+        <a class="notification-button" href="{{ url_for('dashboard') }}#irrigation-recommendation" aria-label="View irrigation alerts"><i class="bi bi-bell"></i><span class="notification-count">{{ notification_count }}</span></a>
+        <label class="language-label" for="language-switcher">Language</label>
+        <select class="language-switcher" id="language-switcher" aria-label="Select language"><option value="en">English</option><option value="te">తెలుగు</option></select>
+        <div class="profile-chip"><span class="avatar">{{ session.get('farmer_name', 'F')[0]|upper }}</span><span class="profile-copy"><strong>{{ session.get('farmer_name', 'Farmer') }}</strong><small>Farmer account</small></span></div>
+      </div>
+    </header>
+    <main class="content">
+{% else %}
+  <header class="public-nav">
+    <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark"><i class="bi bi-flower1"></i></span><span>fieldwise<span class="brand-dot">.</span><small>SMART FARMING</small></span></a>
+    <nav><a href="{{ url_for('index') }}#features">How it works</a><a href="{{ url_for('login') }}">Log in</a><label class="language-label" for="language-switcher">Language</label><select class="language-switcher" id="language-switcher" aria-label="Select language"><option value="en">English</option><option value="te">తెలుగు</option></select><a class="btn btn-green btn-sm rounded-pill px-4" href="{{ url_for('register') }}">Get started <i class="bi bi-arrow-right ms-1"></i></a></nav>
+  </header>
+  <main class="public-content">
+{% endif %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+{% if session.get('farmer_id') %}
+  </div>
+{% else %}
+  <footer class="public-footer"><span>© {{ current_year }} Fieldwise · Smart irrigation, thoughtfully.</span><span>Demonstration project · Predictions are estimates</span></footer>
+{% endif %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/translations.js', v='lang-5') }}"></script>
+<script src="{{ url_for('static', filename='js/script.js', v='farm-reference-1') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

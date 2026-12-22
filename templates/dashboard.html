@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Farm overview{% endblock %}
+{% block breadcrumb %}Dashboard{% endblock %}
+{% block content %}
+<div class="dashboard-welcome">
+  <div>
+    <span class="eyebrow"><span class="eyebrow-dot"></span> YOUR FARM AT A GLANCE</span>
+    <h1>Good day, {{ session.get('farmer_name', 'Farmer').split(' ')[0] }} <span class="wave">✳</span></h1>
+    <p>Your crop insights, field conditions, and irrigation outlook in one place.</p>
+  </div>
+  <a class="btn btn-green" href="{{ url_for('crop_details') }}"><i class="bi bi-plus-lg me-2"></i>New field analysis</a>
+</div>
+{% if weather_error %}<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i>{{ weather_error }}</div>{% endif %}
+<div class="demo-model-note"><i class="bi bi-info-circle-fill"></i><span><strong>Demonstration estimates:</strong> the Random Forest was trained on synthetic examples. Irrigation decisions, water quantities, and moisture projections are not validated field forecasts; verify conditions with local measurements and agronomic guidance.</span></div>
+
+<section class="overview-stats" id="farm-overview" aria-label="Farm overview">
+  <article class="overview-stat-card" data-searchable>
+    <span class="overview-stat-icon"><i class="bi bi-flower1"></i></span>
+    <div><small>ACTIVE CROP</small><strong>{% if latest %}{{ latest.crop_type|capitalize }}{% else %}No crop yet{% endif %}</strong><span>{% if latest %}{{ latest.field_area }} acres · {{ latest.growth_stage|capitalize }}{% else %}Add a field analysis to begin{% endif %}</span></div>
+  </article>
+  <article class="overview-stat-card" data-searchable>
+    <span class="overview-stat-icon"><i class="bi bi-moisture"></i></span>
+    <div><small>SOIL MOISTURE</small><strong>{% if latest %}{{ latest.soil_moisture }}%{% else %}—{% endif %}</strong><span>{% if latest and latest.soil_moisture < 20 %}Severe · below 20%{% elif latest and latest.soil_moisture < 30 %}Moderate · below 30%{% elif latest %}Mild · field reading{% else %}No reading recorded{% endif %}</span></div>
+  </article>
+  <article class="overview-stat-card" data-searchable>
+    <span class="overview-stat-icon"><i class="bi bi-thermometer-half"></i></span>
+    <div><small>WEATHER NOW</small><strong>{{ weather.current.temperature }}°C</strong><span>{{ weather.current.humidity }}% humidity · {{ weather.current.condition }}</span></div>
+  </article>
+  <article class="overview-stat-card" data-searchable>
+    <span class="overview-stat-icon"><i class="bi bi-droplet-half"></i></span>
+    <div><small>ESTIMATED WATER</small><strong>{{ '{:,.0f}'.format(stats.water) }} L</strong><span>{{ stats.predictions }} saved analyses · estimates only</span></div>
+  </article>
+</section>
+
+<div class="farm-dashboard-grid">
+  <section class="panel crop-overview-panel" id="crop-overview">
+    <div class="panel-heading">
+      <div><span class="eyebrow">FIELD SNAPSHOT</span><h2>Farm &amp; crop overview</h2><p>Distribution and condition from saved field analyses</p></div>
+      <span class="section-icon"><i class="bi bi-pie-chart"></i></span>
+    </div>
+    {% if history %}
+    <div class="crop-insights-grid">
+      <div class="mini-chart-block"><strong>Crop mix</strong><div class="doughnut-wrap"><canvas id="cropMixChart" aria-label="Crop distribution chart"></canvas><span class="doughnut-center"><strong>{{ history|length }}</strong><small>records</small></span></div><ul id="cropMixLegend" class="chart-legend-list"></ul></div>
+      <div class="mini-chart-block"><strong>Moisture status</strong><div class="doughnut-wrap"><canvas id="cropHealthChart" aria-label="Soil moisture status chart"></canvas><span class="doughnut-center"><strong>{{ history|length }}</strong><small>fields</small></span></div><ul id="cropHealthLegend" class="chart-legend-list"></ul></div>
+    </div>
+    <p class="panel-footnote"><i class="bi bi-info-circle"></i> Status groups use saved moisture readings: severe &lt;20%, moderate 20–29.9%, mild ≥30%.</p>
+    {% else %}
+    <div class="panel-empty"><i class="bi bi-pie-chart"></i><span>Crop distribution and health appear after your first saved analysis.</span><a href="{{ url_for('crop_details') }}">Add field data</a></div>
+    {% endif %}
+  </section>
+
+  <section class="panel moisture-panel" id="soil-monitoring">
+    <div class="panel-heading">
+      <div><span class="eyebrow">SOIL ANALYSIS</span><h2>Soil moisture monitoring</h2><p>{% if latest %}{{ latest.crop_type|capitalize }} · {{ latest.field_area }} acres · {{ latest.soil_type|capitalize }} soil{% else %}Save a field reading to start monitoring{% endif %}</p></div>
+      {% if latest %}<span class="severity-pill {% if latest.soil_moisture < 20 %}severity-severe{% elif latest.soil_moisture < 30 %}severity-moderate{% else %}severity-mild{% endif %}">{% if latest.soil_moisture < 20 %}Severe{% elif latest.soil_moisture < 30 %}Moderate{% else %}Mild{% endif %} · {{ latest.soil_moisture }}%</span>{% endif %}
+    </div>
+    {% if forecast %}<div class="moisture-chart-wrap"><canvas id="moistureChart" aria-label="Historical and projected soil moisture line chart"></canvas></div><div class="chart-key"><span><i class="key-dot key-severe"></i> Severe &lt;20%</span><span><i class="key-dot key-moderate"></i> Moderate 20–29.9%</span><span><i class="key-dot key-mild"></i> Mild ≥30%</span><span class="key-projection"><i></i> Simulated outlook</span></div>
+    {% else %}<div class="panel-empty"><i class="bi bi-graph-up"></i><span>Your moisture trend appears after your first field analysis.</span><a href="{{ url_for('crop_details') }}">Add field readings</a></div>{% endif %}
+  </section>
+
+  <section class="panel fields-panel" id="my-fields">
+    <div class="panel-heading">
+      <div><span class="eyebrow">RECENT ANALYSES</span><h2>My fields &amp; crops</h2><p>Field readings saved to your account</p></div>
+      <a class="icon-link" href="{{ url_for('history') }}" aria-label="View analysis history"><i class="bi bi-arrow-up-right"></i></a>
+    </div>
+    {% if history %}
+    <div class="field-list">
+      {% for item in history %}
+      <a class="field-list-item" data-searchable href="{{ url_for('prediction', prediction_id=item.prediction_id) }}">
+        <span class="field-crop-icon"><i class="bi {% if item.crop_type == 'rice' %}bi-flower2{% elif item.crop_type == 'tomato' %}bi-apple{% elif item.crop_type == 'wheat' %}bi-wind{% else %}bi-tree{% endif %}"></i></span>
+        <span class="field-item-copy"><strong>{{ item.crop_type|capitalize }}</strong><small>{{ item.soil_type|capitalize }} soil · {{ item.field_area }} ac · {{ item.growth_stage|capitalize }}</small><span class="field-moisture-track"><span class="{% if item.soil_moisture < 20 %}track-severe{% elif item.soil_moisture < 30 %}track-moderate{% else %}track-mild{% endif %}" style="width: {{ item.soil_moisture }}%"></span></span></span>
+        <span class="severity-pill {% if item.soil_moisture < 20 %}severity-severe{% elif item.soil_moisture < 30 %}severity-moderate{% else %}severity-mild{% endif %}">{% if item.soil_moisture < 20 %}Severe{% elif item.soil_moisture < 30 %}Moderate{% else %}Mild{% endif %}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}<div class="panel-empty"><i class="bi bi-flower3"></i><span>Your analyzed fields will appear here.</span><a href="{{ url_for('crop_details') }}">Add a field</a></div>{% endif %}
+    <a class="panel-action-link" href="{{ url_for('history') }}">View analysis history <i class="bi bi-arrow-right"></i></a>
+  </section>
+
+  <section class="panel recommendation-panel" id="irrigation-recommendation">
+    <div class="panel-heading">
+      <div><span class="eyebrow">AI-ASSISTED GUIDANCE</span><h2>Irrigation recommendation</h2></div>
+      <span class="section-icon"><i class="bi bi-stars"></i></span>
+    </div>
+    {% if latest %}
+    <div class="recommendation-callout {% if latest.requires_irrigation %}recommendation-needed{% endif %}">
+      <span class="recommendation-water-icon"><i class="bi {% if latest.requires_irrigation %}bi-droplet-fill{% else %}bi-check-circle-fill{% endif %}"></i></span>
+      <div><small>{{ latest.crop_type|capitalize }} · {{ latest.growth_stage|capitalize }}</small><strong>{% if latest.requires_irrigation %}Consider irrigating{% else %}No irrigation recommended{% endif %}</strong></div>
+      <span class="priority-pill priority-{{ latest.priority|lower }}">{{ latest.priority }} priority</span>
+    </div>
+    <div class="recommendation-facts">
+      <div><span><i class="bi bi-clock"></i> Recommended time</span><strong>{{ latest.recommended_time }}</strong></div>
+      <div><span><i class="bi bi-droplet"></i> Estimated water</span><strong>{{ '{:,.0f}'.format(latest.water_litres) }} L</strong></div>
+      <div><span><i class="bi bi-moisture"></i> Soil moisture</span><strong>{{ latest.soil_moisture }}%</strong></div>
+      <div><span><i class="bi bi-cloud-rain"></i> Recent rainfall</span><strong>{{ latest.rainfall }} mm</strong></div>
+    </div>
+    <p class="recommendation-explanation">{{ latest.explanation }}</p>
+    <div class="panel-footnote"><i class="bi bi-info-circle"></i> Demo Random Forest prediction · latest result</div>
+    <a class="btn btn-green recommendation-button" href="{{ url_for('prediction', prediction_id=latest.prediction_id) }}">Review AI recommendation <i class="bi bi-arrow-right ms-2"></i></a>
+    {% else %}
+    <div class="panel-empty"><i class="bi bi-droplet-half"></i><span>Your recommendation and estimated water needs will appear after analysis.</span><a class="btn btn-green btn-sm" href="{{ url_for('crop_details') }}">Start an analysis</a></div>
+    {% endif %}
+  </section>
+
+  <section class="panel weather-panel">
+    <div class="panel-heading">
+      <div><span class="eyebrow">LOCAL CONDITIONS</span><h2>Weather forecast</h2><p>{{ weather.source }}</p></div>
+      <span class="section-icon"><i class="bi bi-cloud-sun"></i></span>
+    </div>
+    {% if 'Simulated' in weather.source %}<span class="simulated-tag"><i class="bi bi-bezier2"></i> Simulated demo weather</span>{% endif %}
+    <div class="weather-current"><span class="weather-current-icon"><i class="bi bi-sun"></i></span><div><strong>{{ weather.current.temperature }}°C</strong><span>{{ weather.current.condition }}</span></div><div class="current-detail"><span><i class="bi bi-droplet"></i> {{ weather.current.humidity }}%</span><span><i class="bi bi-cloud-drizzle"></i> {{ weather.current.rainfall }} mm</span></div></div>
+    <div class="weather-days">{% for day in weather.days %}<div class="weather-day"><span>{{ day.label }}</span><i class="bi {% if 'rain' in day.condition|lower or 'drizzle' in day.condition|lower %}bi-cloud-rain{% elif 'cloud' in day.condition|lower %}bi-cloud-sun{% else %}bi-sun{% endif %}"></i><strong>{{ day.temperature }}°</strong><small>{{ day.rainfall }} mm</small></div>{% endfor %}</div>
+    {% if 'Simulated' in weather.source %}<div class="panel-footnote"><i class="bi bi-info-circle"></i> Demonstration values, not a local weather forecast.</div>{% endif %}
+  </section>
+
+  <section class="panel stress-panel">
+    <div class="panel-heading"><div><span class="eyebrow">WATER STRESS</span><h2>Upcoming moisture outlook</h2><p>Estimated deficit against a 30% reference</p></div><span class="section-icon"><i class="bi bi-graph-down-arrow"></i></span></div>
+    {% if forecast %}<div class="stress-chart-wrap"><canvas id="stressChart" aria-label="Upcoming soil moisture stress chart"></canvas></div>{% else %}<div class="panel-empty"><i class="bi bi-bar-chart"></i><span>Stress insights appear after the first field analysis.</span></div>{% endif %}
+    <div class="alert-note {% if latest and latest.priority == 'High' %}alert-note-high{% endif %}"><i class="bi bi-exclamation-circle"></i><span>{% if latest and latest.priority != 'Low' %}{{ latest.priority }} priority: review your {{ latest.crop_type }} field and check current moisture before watering.{% elif latest %}No critical stress flagged by the latest estimate. Keep checking field conditions.{% else %}Add a field reading to see moisture stress insights.{% endif %}</span></div>
+  </section>
+</div>
+
+<section class="panel dashboard-agents-panel" id="agent-workflow">
+  <div class="panel-heading">
+    <div><span class="eyebrow">AGENTIC AI WORKFLOW</span><h2>AI agent activity</h2><p>Five status cards · analysis and output from the latest saved workflow</p></div>
+    <span class="workflow-complete"><i class="bi bi-diagram-3"></i> {% if latest %}Latest analysis{% else %}Ready{% endif %}</span>
+  </div>
+  <div class="dashboard-agent-grid">
+    {% for card in agent_cards %}
+    <article class="dashboard-agent-card" data-searchable>
+      <div class="dashboard-agent-title">
+        <span class="agent-number agent-symbol {% if loop.index == 1 %}agent-symbol-coordinator{% elif loop.index == 2 %}agent-symbol-analysis{% elif loop.index == 3 %}agent-symbol-prediction{% elif loop.index == 4 %}agent-symbol-recommendation{% else %}agent-symbol-alert{% endif %}"><i class="bi {% if loop.index == 1 %}bi-diagram-3{% elif loop.index == 2 %}bi-clipboard-data{% elif loop.index == 3 %}bi-cpu{% elif loop.index == 4 %}bi-droplet-half{% else %}bi-exclamation-triangle{% endif %}"></i></span>
+        <div><h3>{{ card.name }}</h3><span class="agent-state agent-state-{{ card.status|lower|replace(' ', '-') }}"><i class="bi {% if card.status == 'Completed' %}bi-check-circle-fill{% elif card.status == 'Waiting' %}bi-hourglass-split{% else %}bi-dash-circle{% endif %}"></i> {{ card.status }}</span></div>
+      </div>
+      <p class="dashboard-agent-analysis">{{ card.analysis }}</p>
+      <div class="dashboard-agent-output"><small>OUTPUT</small><span>{{ card.output }}</span></div>
+      {% if card.details %}<ul class="dashboard-agent-details">{% for detail in card.details %}<li>{{ detail }}</li>{% endfor %}</ul>{% endif %}
+      {% for warning in card.warnings %}<div class="agent-inline-warning"><i class="bi bi-exclamation-triangle-fill"></i>{{ warning }}</div>{% endfor %}
+      {% for alert in card.alerts %}<div class="agent-inline-alert agent-inline-alert-{{ alert.level }}"><i class="bi bi-exclamation-circle-fill"></i>{{ alert.message }}</div>{% endfor %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel history-panel dashboard-history" id="prediction-history">
+  <div class="panel-heading"><div><span class="eyebrow">YOUR FARM JOURNAL</span><h2>Recent predictions</h2><p>Your latest saved field analyses</p></div><a class="text-link" href="{{ url_for('history') }}">View all <i class="bi bi-arrow-right ms-1"></i></a></div>
+  {% if history %}<div class="table-responsive"><table class="table history-table align-middle"><thead><tr><th>Crop</th><th>Field</th><th>Moisture</th><th>Recommendation</th><th>Water estimate</th><th>Date</th><th></th></tr></thead><tbody>{% for item in history %}<tr data-searchable><td><strong>{{ item.crop_type|capitalize }}</strong><small>{{ item.growth_stage|capitalize }}</small></td><td>{{ item.field_area }} ac · {{ item.soil_type }}</td><td>{{ item.soil_moisture }}%</td><td><span class="table-status {% if item.requires_irrigation %}status-irrigate{% else %}status-ok{% endif %}">{% if item.requires_irrigation %}Irrigate{% else %}Not needed{% endif %}</span></td><td>{{ '{:,.0f}'.format(item.water_litres) }} L</td><td>{{ item.created_at[:16] }}</td><td><a class="icon-link" href="{{ url_for('prediction', prediction_id=item.prediction_id) }}" aria-label="View recommendation"><i class="bi bi-arrow-up-right"></i></a></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="history-empty">Your saved analyses will show up here.</div>{% endif %}
+</section>
+{% if history %}
+<script>
+  window.dashboardHistory = [
+    {% for item in history %}
+    {crop: {{ item.crop_type|tojson }}, moisture: {{ item.soil_moisture|float }}, date: {{ item.created_at[:10]|tojson }}, label: {{ item.created_at[:16]|tojson }}}{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ];
+</script>
+{% else %}<script>window.dashboardHistory = [];</script>{% endif %}
+{% if forecast %}<script>window.dashboardData = {{ forecast|tojson }};</script>{% endif %}
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}New field analysis{% endblock %}
+{% block breadcrumb %}New analysis{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">FIELD INPUTS</span><h1>Let's check in on your crop</h1><p>Share a recent reading to create an AI-assisted irrigation estimate.</p></div><span class="heading-icon"><i class="bi bi-clipboard2-pulse"></i></span></div>
+<div class="form-page-grid">
+  <form method="post" class="panel crop-form" data-validate-numbers>
+    {% if agent_results %}
+    <section class="workflow-error-summary" aria-label="Agent workflow error">
+      <h2>Workflow needs attention</h2>
+      {% for item in agent_results %}<div class="agent-error-line"><strong>{{ item.agent }}</strong><span>{{ item.error if item.error else item.status|capitalize }}</span>{% if item.missing_values %}<small>Missing values: {{ item.missing_values|join(', ') }}</small>{% endif %}</div>{% endfor %}
+    </section>
+    {% endif %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-section-title"><span>01</span><div><h2>Crop &amp; field</h2><p>Tell us what you're growing.</p></div></div>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label" for="crop_type">Crop</label><select class="form-select" id="crop_type" name="crop_type" required><option value="">Select a crop</option>{% for value in ['wheat','rice','maize','tomato','cotton','soybean'] %}<option value="{{ value }}" {% if form.get('crop_type') == value %}selected{% endif %}>{{ value|capitalize }}</option>{% endfor %}</select></div>
+      <div class="col-md-6"><label class="form-label" for="soil_type">Soil type</label><select class="form-select" id="soil_type" name="soil_type" required><option value="">Select soil type</option>{% for value in ['loamy','sandy','clay'] %}<option value="{{ value }}" {% if form.get('soil_type') == value %}selected{% endif %}>{{ value|capitalize }}</option>{% endfor %}</select></div>
+      <div class="col-md-6"><label class="form-label" for="field_area">Field area (acres)</label><input class="form-control" id="field_area" name="field_area" type="number" step="0.01" min="0.01" max="100000" required value="{{ form.get('field_area','') }}" placeholder="e.g. 1.5"></div>
+      <div class="col-md-6"><label class="form-label" for="growth_stage">Growth stage</label><select class="form-select" id="growth_stage" name="growth_stage" required><option value="">Select stage</option>{% for value in ['seedling','vegetative','flowering','maturity'] %}<option value="{{ value }}" {% if form.get('growth_stage') == value %}selected{% endif %}>{{ value|capitalize }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="form-section-title second-section"><span>02</span><div><h2>Current conditions</h2><p>Use your latest sensor reading or field observation.</p></div></div>
+    <div class="input-range-note"><i class="bi bi-info-circle"></i><span>Accepted ranges: moisture and humidity 0–100%, temperature −10–60°C, rainfall 0–500 mm. Measurements outside the model's synthetic training ranges are accepted when valid, but will show a reliability warning.</span></div>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label" for="soil_moisture">Soil moisture (%)</label><div class="input-group"><input class="form-control" id="soil_moisture" name="soil_moisture" type="number" min="0" max="100" step="0.1" required value="{{ form.get('soil_moisture','') }}" placeholder="e.g. 24"><span class="input-group-text">%</span></div></div>
+      <div class="col-md-6"><label class="form-label" for="temperature">Temperature (°C)</label><div class="input-group"><input class="form-control" id="temperature" name="temperature" type="number" min="-10" max="60" step="0.1" required value="{{ form.get('temperature','') }}" placeholder="e.g. 28"><span class="input-group-text">°C</span></div></div>
+      <div class="col-md-6"><label class="form-label" for="humidity">Humidity (%)</label><div class="input-group"><input class="form-control" id="humidity" name="humidity" type="number" min="0" max="100" step="0.1" required value="{{ form.get('humidity','') }}" placeholder="e.g. 62"><span class="input-group-text">%</span></div></div>
+      <div class="col-md-6"><label class="form-label" for="rainfall">Recent rainfall (mm)</label><div class="input-group"><input class="form-control" id="rainfall" name="rainfall" type="number" min="0" max="500" step="0.1" required value="{{ form.get('rainfall','') }}" placeholder="e.g. 2"><span class="input-group-text">mm</span></div></div>
+    </div>
+    <div class="form-actions"><span><i class="bi bi-lock"></i> Your field inputs are private to your account.</span><button class="btn btn-green" type="submit">Get recommendation <i class="bi bi-arrow-right ms-2"></i></button></div>
+  </form>
+  <aside class="form-aside">
+    <div class="side-note"><span class="note-icon"><i class="bi bi-stars"></i></span><h3>How this works</h3><p>Your measurements are evaluated by a trained Random Forest model. The water quantity and moisture outlook are illustrative estimates based on the inputs you provide.</p></div>
+    <div class="side-note side-note-soft"><span class="note-icon"><i class="bi bi-info-circle"></i></span><h3>A note on accuracy</h3><p>The model was trained on synthetic demonstration data, not validated field observations. Please verify recommendations with your own sensor and local agricultural guidance.</p></div>
+  </aside>
+</div>
+{% endblock %}

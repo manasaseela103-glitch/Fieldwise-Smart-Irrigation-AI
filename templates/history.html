@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Prediction history{% endblock %}
+{% block breadcrumb %}Prediction history{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">YOUR FARM JOURNAL</span><h1>Prediction history</h1><p>Past recommendations saved to your farmer account.</p></div><a class="btn btn-green" href="{{ url_for('crop_details') }}"><i class="bi bi-plus-lg me-2"></i>New analysis</a></div>
+<section class="panel history-panel">
+  {% if history %}
+  <div class="table-responsive"><table class="table history-table align-middle"><thead><tr><th>Date</th><th>Crop &amp; stage</th><th>Field</th><th>Moisture</th><th>Recommendation</th><th>Water estimate</th><th>Agent workflow</th><th></th></tr></thead><tbody>
+  {% for item in history %}<tr><td><strong>{{ item.created_at[:16] }}</strong></td><td><strong>{{ item.crop_type|capitalize }}</strong><small>{{ item.growth_stage|capitalize }}</small></td><td>{{ item.field_area }} ac · {{ item.soil_type }}</td><td>{{ item.soil_moisture }}%</td><td><span class="table-status {% if item.requires_irrigation %}status-irrigate{% else %}status-ok{% endif %}"><i class="bi {% if item.requires_irrigation %}bi-droplet-fill{% else %}bi-check-circle-fill{% endif %}"></i>{% if item.requires_irrigation %}Irrigate{% else %}Not needed{% endif %}</span></td><td>{{ '{:,.0f}'.format(item.water_litres) }} L</td><td><details class="history-workflow"><summary>{{ item.agent_results|length }}/4 agents · {{ item.alerts|length }} alerts</summary><div class="history-workflow-details"><strong>Combined recommendation</strong><span>{{ item.priority }} priority · {{ item.recommended_time }}</span><span>Projected moisture: {{ '%.1f'|format(item.predicted_moisture) }}% · model {{ item.model_version }}</span>{% for step in item.agent_results %}<span><i class="bi bi-check-circle-fill"></i> {{ step.agent }} — {{ step.status|capitalize }}</span>{% endfor %}{% for alert in item.alerts %}<span class="history-alert"><i class="bi bi-exclamation-circle"></i> {{ alert.message }}</span>{% endfor %}</div></details></td><td><a class="icon-link" href="{{ url_for('prediction', prediction_id=item.id) }}" aria-label="View recommendation"><i class="bi bi-arrow-up-right"></i></a></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}
+  <div class="empty-state"><span class="empty-icon"><i class="bi bi-journal-check"></i></span><h2>Your farm journal starts here</h2><p>Once you submit a field analysis, its recommendation will be saved here.</p><a class="btn btn-green" href="{{ url_for('crop_details') }}">Add your first analysis</a></div>
+  {% endif %}
+</section>
+{% endblock %}

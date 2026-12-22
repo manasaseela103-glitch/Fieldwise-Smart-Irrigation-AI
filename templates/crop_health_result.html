@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Crop health advisory{% endblock %}
+{% block breadcrumb %}Crop health advisory{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">SAVED CROP HEALTH ADVISORY · {{ advisory.created_at[:16] }}</span><h1>{{ advisory.crop_type|capitalize }} symptom review</h1><p>Possible causes and safer next steps based on the symptoms you reported.</p></div><a class="btn btn-green" href="{{ url_for('crop_health') }}"><i class="bi bi-plus-lg me-2"></i>New advisory</a></div>
+<div class="demo-model-note"><i class="bi bi-info-circle-fill"></i><span><strong>Not a confirmed diagnosis.</strong> These symptom-based possibilities and risk level are educational guidance only. The risk level reflects reported symptom severity and symptom count, not the likelihood or spread of a particular disease.</span></div>
+<section class="health-result-banner health-risk-{{ advisory.risk_level|lower }}">
+  <span class="health-result-icon"><i class="bi bi-heart-pulse"></i></span>
+  <div><span class="eyebrow">OBSERVED RISK · <span class="severity-pill severity-{{ advisory.severity|lower }}">{{ advisory.severity }}</span> SYMPTOMS</span><h2>{{ advisory.risk_level }} review priority</h2><p>{{ advisory.risk_basis }}</p></div>
+  <span class="priority-pill priority-{{ advisory.risk_level|lower }}">{{ advisory.risk_level }} risk</span>
+</section>
+<div class="health-results-grid">
+  <section class="panel"><div class="panel-heading"><div><h2>Symptoms reported</h2><p>{{ advisory.crop_type|capitalize }} · <span class="severity-pill severity-{{ advisory.severity|lower }}">{{ advisory.severity }}</span></p></div></div><div class="health-chip-list">{% for symptom in advisory.symptoms %}<span class="health-chip"><i class="bi bi-check2"></i>{{ symptom.label }}</span>{% endfor %}</div></section>
+  <section class="panel"><div class="panel-heading"><div><h2>Possible causes</h2><p>Ranked symptom matches · confirm locally</p></div></div><div class="possible-causes">{% for cause in advisory.possible_identifications %}<article class="possible-cause"><div><strong>{{ cause.name }}</strong><span>{{ cause.detail }}</span><small>Matched: {{ cause.matched_symptoms|join(', ') }}</small></div></article>{% endfor %}</div></section>
+  <section class="panel"><div class="panel-heading"><div><h2>Prevention</h2><p>General crop-health practices</p></div></div><ul class="health-advice-list">{% for suggestion in advisory.prevention_suggestions %}<li><i class="bi bi-check-circle"></i>{{ suggestion }}</li>{% endfor %}</ul></section>
+  <section class="panel"><div class="panel-heading"><div><h2>Non-chemical next steps</h2><p>Low-risk actions to consider</p></div></div><ul class="health-advice-list">{% for suggestion in advisory.non_chemical_treatments %}<li><i class="bi bi-check-circle"></i>{{ suggestion }}</li>{% endfor %}</ul></section>
+</div>
+<section class="panel pesticide-warning"><span class="pesticide-warning-icon"><i class="bi bi-exclamation-triangle"></i></span><div><h2>Pesticide advisory</h2><p>{{ advisory.pesticide_advisory }}</p></div></section>
+<div class="page-bottom-actions"><a class="text-link" href="{{ url_for('crop_health') }}"><i class="bi bi-clock-history me-2"></i>View crop advisory history</a><a class="btn btn-outline-soft" href="{{ url_for('dashboard') }}">Back to dashboard</a></div>
+{% endblock %}

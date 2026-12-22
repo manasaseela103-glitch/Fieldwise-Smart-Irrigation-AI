@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Create your account{% endblock %}
+{% block content %}
+<section class="auth-wrap"><div class="auth-aside"><span class="auth-leaf"><i class="bi bi-flower1"></i></span><p class="eyebrow">A FRESH START FOR YOUR FARM</p><h1>Grow a little<br>more confidently.</h1><p>Create a secure account to keep your field notes and recommendations together.</p><div class="auth-decoration"><i class="bi bi-cloud-sun"></i><i class="bi bi-moisture"></i><i class="bi bi-flower2"></i></div></div>
+  <div class="auth-card"><span class="eyebrow">GET STARTED</span><h2>Create your account</h2><p class="form-subtitle">A few details, then you're on your way.</p>
+    <form method="post" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="name">Your name</label><input class="form-control" id="name" name="name" type="text" autocomplete="name" required maxlength="80" placeholder="Alex Farmer">
+      <label for="email">Email address</label><input class="form-control" id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com">
+      <label for="password">Password</label><input class="form-control" id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="password-hint"><small class="field-hint" id="password-hint">Use 8–128 characters.</small>
+      <button class="btn btn-green w-100 mt-2" type="submit">Create account <i class="bi bi-arrow-right ms-2"></i></button>
+    </form>
+    <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+  </div></section>
+{% endblock %}
